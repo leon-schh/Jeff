@@ -1,13 +1,10 @@
 import random
 import time
 from datetime import datetime
-from itertools import groupby
 from zoneinfo import ZoneInfo
 
 import discord
 from discord import app_commands
-
-from .riot import SOLO
 
 PARIS = ZoneInfo("Europe/Paris")
 WEEK = 7 * 86400
@@ -36,39 +33,32 @@ def winrate_bar(winrate):
 
 
 def recap_text(rows):
-    blocks = []
-    for _, group in groupby(rows, key=lambda row: row["id"]):
-        group = list(group)
-        lines = [f"### {discord.utils.escape_markdown(group[0]['game_name'])}"]
-        for row in group:
-            queue = "Solo/Duo" if row["queue"] == SOLO else "Flex"
-            winrate = round(100 * row["wins"] / (row["wins"] + row["losses"]))
-            if row["lp"] is None:
-                lp = "LP inconnus"
-            else:
-                lp = f"{'📈' if row['lp'] >= 0 else '📉'} **{row['lp']:+d} LP**"
-            lines.append(f"**{queue}** · {row['wins']} V / {row['losses']} D · {lp}")
-            lines.append(f"{winrate_bar(winrate)} {winrate} %")
-        blocks.append("\n".join(lines))
-    return "\n".join(blocks)[:4096]
+    lines = []
+    for row in rows:
+        winrate = round(100 * row["wins"] / (row["wins"] + row["losses"]))
+        if row["lp"] is None:
+            lp = "LP inconnus"
+        else:
+            lp = f"{'📈' if row['lp'] >= 0 else '📉'} **{row['lp']:+d} LP**"
+        lines.append(f"### {discord.utils.escape_markdown(row['game_name'])}")
+        lines.append(f"{row['wins']} V / {row['losses']} D · {lp}")
+        lines.append(f"{winrate_bar(winrate)} {winrate} %")
+    return "\n".join(lines)[:4096]
 
 
 def recap_roasts(rows):
     lines = []
     phrases = random.sample(ROASTS, len(ROASTS))
-    for _, group in groupby(rows, key=lambda row: row["id"]):
-        group = list(group)
-        wins = sum(row["wins"] for row in group)
-        losses = sum(row["losses"] for row in group)
-        winrate = 100 * wins / (wins + losses)
+    for row in rows:
+        winrate = 100 * row["wins"] / (row["wins"] + row["losses"])
         if winrate < ROAST_BELOW:
             lines.append(phrases[len(lines) % len(phrases)].format(
-                m=f"<@{group[0]['discord_id']}>", w=wins, l=losses, p=int(winrate)
+                m=f"<@{row['discord_id']}>", w=row["wins"], l=row["losses"], p=int(winrate)
             ))
     return "\n".join(lines[:MAX_ROASTS])
 
 
-@app_commands.command(name="recap", description="Récapitulatif des parties classées")
+@app_commands.command(name="recap", description="Récapitulatif des parties classées Solo/Duo")
 @app_commands.describe(periode="day : aujourd'hui (par défaut), week : 7 derniers jours")
 @app_commands.choices(periode=[
     app_commands.Choice(name="day", value="day"),
@@ -79,8 +69,8 @@ async def recap(interaction: discord.Interaction, periode: str = "day"):
     await interaction.response.defer()
     rows = interaction.client.db.ranked_totals(interaction.guild_id, period_start(periode, int(time.time())))
     embed = discord.Embed(
-        title="📅 Récap des 7 derniers jours" if periode == "week" else "📅 Récap du jour",
-        description=recap_text(rows) or "Aucune partie classée sur cette période.",
+        title="📅 Récap Solo/Duo des 7 derniers jours" if periode == "week" else "📅 Récap Solo/Duo du jour",
+        description=recap_text(rows) or "Aucune partie Solo/Duo sur cette période.",
         color=discord.Color.blurple(),
     )
     embed.set_footer(text="Les LP sont comptés à partir de l'ajout du joueur avec /add.")

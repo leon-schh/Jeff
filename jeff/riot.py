@@ -6,8 +6,7 @@ import aiohttp
 from yarl import URL
 
 SOLO = 420
-FLEX = 440
-RANKED = {"RANKED_SOLO_5x5": SOLO, "RANKED_FLEX_SR": FLEX}
+RANKED = {"RANKED_SOLO_5x5": SOLO}
 
 DDRAGON = "https://ddragon.leagueoflegends.com"
 
@@ -156,10 +155,8 @@ class RiotClient:
             if e["queueType"] in RANKED
         }
 
-    async def match_ids(self, puuid, start_time, ranked_only=False):
-        params = {"startTime": start_time, "count": 100}
-        if ranked_only:
-            params["type"] = "ranked"
+    async def match_ids(self, puuid, start_time):
+        params = {"startTime": start_time, "count": 100, "queue": SOLO}
         return await self._get(self.region, f"/lol/match/v5/matches/by-puuid/{puuid}/ids", **params)
 
     async def game(self, match_id, puuid):

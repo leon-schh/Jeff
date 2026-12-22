@@ -26,7 +26,8 @@ def check(db, game):
 def test_each_live_game_is_announced_once(db):
     first, second = LiveGame(1, 420, 62, 30), LiveGame(2, 420, 62, -10)
     assert check(db, None) is None
-    assert check(db, first) == (first, ("MonkeyKing", "Wukong"))
+    assert check(db, LiveGame(9, 450, 62, 30)) is None
+    assert check(db, first) == ("MonkeyKing", "Wukong")
     assert check(db, first) is None
     assert check(db, second) is not None
     assert check(db, LiveGame(3, 420, 62, 1200)) is None
@@ -35,7 +36,7 @@ def test_each_live_game_is_announced_once(db):
 
 
 def test_announcement_does_not_ping(db):
-    message = live.live_announcement(db.players()[0], LiveGame(1, 420, 62, 30), ("MonkeyKing", "Wukong"))
+    message = live.live_announcement(db.players()[0], ("MonkeyKing", "Wukong"))
     assert "<@3>" in message["content"] and "Wukong" in message["content"]
     assert message["allowed_mentions"].users is False
     assert "MonkeyKing_0.jpg" in message["embed"].image.url

@@ -4,14 +4,9 @@ from datetime import UTC, datetime
 import discord
 from discord.utils import escape_markdown
 
-from .riot import RANKED
-
 SPLASH = "https://ddragon.leagueoflegends.com/cdn/img/champion/splash/{}_0.jpg"
 
-QUEUES = {
-    400: "Normale Draft", 420: "Classée Solo/Duo", 430: "Normale Blind", 440: "Classée Flex",
-    450: "ARAM", 480: "Swiftplay", 490: "Partie rapide", 700: "Clash", 1700: "Arena", 1710: "Arena", 1750: "Arena",
-}
+QUEUE_NAME = "Classée Solo/Duo"
 
 ROASTS = {
     "loss": [
@@ -43,10 +38,6 @@ ROASTS = {
 }
 
 
-def queue_name(queue):
-    return QUEUES.get(queue, "Autre mode")
-
-
 def roast(game, mention):
     fed = game.deaths >= 8 and game.kills + game.assists < 2 * game.deaths
     if game.win:
@@ -71,13 +62,12 @@ def announcement(player, result):
     ratio = (game.kills + game.assists) / max(game.deaths, 1)
     embed = discord.Embed(
         title=f"{'🏆 Victoire' if game.win else '💀 Défaite'} · {game.champion}",
-        description=f"**{escape_markdown(game.game_name or player['game_name'])}** · {queue_name(game.queue)}",
+        description=f"**{escape_markdown(game.game_name or player['game_name'])}** · {QUEUE_NAME}",
         color=discord.Color.green() if game.win else discord.Color.red(),
         timestamp=datetime.fromtimestamp(game.ended_at, UTC),
     )
     embed.add_field(name="KDA", value=f"⚔️ **{game.kills} / {game.deaths} / {game.assists}**\nratio {ratio:.1f}")
-    if game.queue in RANKED.values():
-        embed.add_field(name="LP", value=lp_text(result))
-        embed.add_field(name="Rang actuel", value=result.rank.badge if result.rank else "Non classé")
+    embed.add_field(name="LP", value=lp_text(result))
+    embed.add_field(name="Rang actuel", value=result.rank.badge if result.rank else "Non classé")
     embed.set_image(url=SPLASH.format(game.champion))
     return {"content": roast(game, f"<@{player['discord_id']}>"), "embed": embed}

@@ -12,39 +12,29 @@ def test_day_starts_at_midnight_in_paris():
     assert period_start("week", now) == now - 7 * 86400
 
 
-def test_recap_groups_queues_by_player():
-    rows = [
-        {"id": 1, "game_name": "Faker", "queue": 420, "wins": 3, "losses": 1, "lp": 38},
-        {"id": 1, "game_name": "Faker", "queue": 440, "wins": 0, "losses": 2, "lp": None},
-    ]
-    assert recap_text(rows) == (
-        "### Faker\n"
-        "**Solo/Duo** · 3 V / 1 D · 📈 **+38 LP**\n🟩🟩🟩🟩🟩🟩🟩🟩🟥🟥 75 %\n"
-        "**Flex** · 0 V / 2 D · LP inconnus\n🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 0 %"
+def row(player_id, wins, losses, lp=None):
+    return {
+        "id": player_id, "discord_id": player_id * 10, "game_name": f"J{player_id}",
+        "wins": wins, "losses": losses, "lp": lp,
+    }
+
+
+def test_recap_text():
+    assert recap_text([row(1, 3, 1, 38), row(2, 0, 2)]) == (
+        "### J1\n3 V / 1 D · 📈 **+38 LP**\n🟩🟩🟩🟩🟩🟩🟩🟩🟥🟥 75 %\n"
+        "### J2\n0 V / 2 D · LP inconnus\n🟥🟥🟥🟥🟥🟥🟥🟥🟥🟥 0 %"
     )
     assert recap_text([]) == ""
 
 
-def row(player_id, queue, wins, losses):
-    return {
-        "id": player_id, "discord_id": player_id * 10, "game_name": "x",
-        "queue": queue, "wins": wins, "losses": losses, "lp": None,
-    }
-
-
-def test_roasts_only_players_below_30_percent_across_queues():
-    rows = [
-        row(1, 420, 0, 3), row(1, 440, 3, 0),
-        row(2, 420, 3, 7),
-        row(3, 420, 2, 5),
-    ]
-    roasts = recap_roasts(rows)
+def test_roasts_only_players_below_30_percent():
+    roasts = recap_roasts([row(1, 3, 3), row(2, 3, 7), row(3, 2, 5)])
     assert "<@30>" in roasts
     assert len(roasts.splitlines()) == 1
 
 
 def test_roast_replies_to_the_recap_message():
-    client = SimpleNamespace(db=SimpleNamespace(ranked_totals=lambda *_: [row(3, 420, 0, 5)]), post=AsyncMock())
+    client = SimpleNamespace(db=SimpleNamespace(ranked_totals=lambda *_: [row(3, 0, 5)]), post=AsyncMock())
     interaction = SimpleNamespace(client=client, guild_id=1, channel_id=2, response=AsyncMock(), followup=AsyncMock())
     asyncio.run(recap.callback(interaction, "week"))
     call = client.post.await_args

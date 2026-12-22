@@ -11,7 +11,6 @@ CREATE TABLE IF NOT EXISTS players (
     tag_line TEXT NOT NULL,
     puuid TEXT NOT NULL,
     added_at INTEGER NOT NULL,
-    backfilled INTEGER NOT NULL DEFAULT 0,
     UNIQUE (guild_id, puuid)
 );
 CREATE TABLE IF NOT EXISTS ranks (
@@ -84,9 +83,6 @@ class Database:
     def set_name(self, player_id, game_name, tag_line):
         self._write("UPDATE players SET game_name = ?, tag_line = ? WHERE id = ?", (game_name, tag_line, player_id))
 
-    def set_backfilled(self, player_id):
-        self._write("UPDATE players SET backfilled = 1 WHERE id = ?", (player_id,))
-
     def rank(self, player_id, queue):
         return self.conn.execute(
             "SELECT score, played FROM ranks WHERE player_id = ? AND queue = ?", (player_id, queue)
@@ -117,10 +113,10 @@ class Database:
 
     def ranked_totals(self, guild_id, since):
         return self.conn.execute(
-            "SELECT p.id, p.discord_id, p.game_name, g.queue, SUM(g.win) AS wins, SUM(1 - g.win) AS losses,"
+            "SELECT p.id, p.discord_id, p.game_name, SUM(g.win) AS wins, SUM(1 - g.win) AS losses,"
             " SUM(g.lp_delta) AS lp"
             " FROM players p JOIN games g ON g.player_id = p.id"
-            " WHERE p.guild_id = ? AND g.ended_at >= ? AND g.win IS NOT NULL AND g.queue IN (420, 440)"
-            " GROUP BY p.id, g.queue ORDER BY p.id, g.queue",
+            " WHERE p.guild_id = ? AND g.ended_at >= ? AND g.win IS NOT NULL AND g.queue = 420"
+            " GROUP BY p.id ORDER BY p.id",
             (guild_id, since),
         ).fetchall()

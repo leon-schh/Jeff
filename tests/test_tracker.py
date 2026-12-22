@@ -4,14 +4,14 @@ import pytest
 
 from jeff.announce import announcement
 from jeff.db import Database
-from jeff.riot import FLEX, SOLO, Game, Rank, RiotError
+from jeff.riot import SOLO, Game, Rank, RiotError
 from jeff.tracker import Tracker
 
 NOW = 1_000_000
 
 
-def game(match_id, ended_at=NOW, win=True, queue=SOLO):
-    return Game(match_id, queue, ended_at, win, "Ahri", 5, 2, 7, "Faker", "KR1")
+def game(match_id, ended_at=NOW, win=True):
+    return Game(match_id, SOLO, ended_at, win, "Ahri", 5, 2, 7, "Faker", "KR1")
 
 
 def gold(lp, played):
@@ -27,7 +27,7 @@ class FakeRiot:
     def play(self, *games):
         self.games.update({g.match_id: g for g in games})
 
-    async def match_ids(self, puuid, start_time, ranked_only=False):
+    async def match_ids(self, puuid, start_time):
         if puuid != self.puuid:
             raise RiotError(400)
         return list(self.games)
@@ -91,13 +91,14 @@ def test_batch_puts_total_delta_on_last_game(env):
     assert db.ranked_totals(1, 0)[0]["lp"] == -2
 
 
-def test_remake_is_ignored_and_first_flex_has_unknown_delta(env):
+def test_remake_is_ignored_and_unranked_player_has_unknown_delta(env):
     db, riot, check = env
-    riot.play(game("A", win=None), game("B", queue=FLEX))
+    riot.play(game("A", NOW - 10, win=None), game("B"))
     [result] = check()
     assert (result.game.match_id, result.lp_delta, result.rank) == ("B", None, None)
     announcement(db.players()[0], result)
-    assert [row["queue"] for row in db.ranked_totals(1, 0)] == [FLEX]
+    [row] = db.ranked_totals(1, 0)
+    assert (row["wins"], row["losses"]) == (1, 0)
 
 
 def test_puuid_is_refreshed_after_key_change(env):
