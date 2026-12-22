@@ -1,0 +1,56 @@
+# Jeff
+
+Bot Discord qui suit les parties League of Legends des joueurs enregistrés et les annonce, avec un petit roast.
+
+## Commandes
+
+| Commande | Effet |
+| --- | --- |
+| `/add riot_id:Pseudo#TAG [membre:@quelqu'un]` | Supervise un compte Riot. Les annonces mentionnent `membre` (par défaut, l'auteur de la commande) et arrivent dans le salon où la commande est lancée. |
+| `/recap [periode:day\|week]` | Parties classées gagnées et perdues, et différentiel de LP : depuis minuit, heure de Paris (`day`, par défaut), ou sur 7 jours glissants (`week`). |
+| `/leaderboard` | Classement Solo/Duo des joueurs du serveur. |
+
+## Configuration
+
+Fichier `.env` à la racine, jamais commité :
+
+| Variable | Rôle |
+| --- | --- |
+| `DISCORD_TOKEN` | Token du bot Discord |
+| `RIOT_API_KEY` | Clé API Riot |
+| `RIOT_PLATFORM` | Serveur de jeu, `euw1` par défaut |
+| `DATABASE_PATH` | Base SQLite, `data/jeff.db` par défaut |
+
+Le bot s'invite avec les scopes `bot` et `applications.commands`, et les permissions « Voir les salons », « Envoyer des messages » et « Intégrer des liens ».
+
+Une clé Riot de développement expire après 24 h et se renouvelle à la main sur le [portail Riot](https://developer.riotgames.com) ; une clé Personal n'expire pas. Si la clé est refusée, le bot reste en ligne et prévient dans Discord. Après l'avoir changée dans `.env`, relancer `docker compose up -d`.
+
+## Lancer le bot
+
+```sh
+docker compose up -d --build
+docker compose logs -f
+```
+
+Le conteneur redémarre seul après un crash ou un reboot, et la base est conservée dans un volume.
+
+Sans Docker :
+
+```sh
+python3 -m venv .venv
+.venv/bin/pip install -r requirements-dev.txt
+.venv/bin/python -m jeff
+.venv/bin/python -m pytest
+```
+
+## Fonctionnement
+
+Chaque minute, `tracker.py` demande à Riot les parties récentes de chaque joueur et traite celles absentes de la base.
+
+Riot ne fournit pas les LP gagnés par partie : le bot compare le rang avant et après. En conséquence :
+
+- les LP sont inconnus pour les parties antérieures au `/add`, et pour la première partie classée après les placements ;
+- si plusieurs parties se terminent entre deux vérifications, le total est attribué à la dernière ;
+- la perte de LP par inactivité est comptée avec la partie suivante.
+
+Au `/add`, les parties classées des 7 derniers jours sont importées sans annonce. Les remakes sont ignorés. Après une coupure, les parties manquées sont enregistrées, mais seules celles de moins de 6 h sont annoncées.
