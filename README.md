@@ -22,7 +22,7 @@ Fichier `.env` à la racine, jamais commité :
 | `RIOT_PLATFORM` | Serveur de jeu, `euw1` par défaut |
 | `DATABASE_PATH` | Base SQLite, `data/jeff.db` par défaut |
 
-Le bot s'invite avec les scopes `bot` et `applications.commands`, et les permissions « Voir les salons », « Envoyer des messages », « Joindre des fichiers » et « Intégrer des liens ».
+Le bot s'invite avec les scopes `bot` et `applications.commands`, et les permissions « Voir les salons », « Envoyer des messages », « Joindre des fichiers », « Intégrer des liens » et « Voir les anciens messages ».
 
 Une clé Riot de développement expire après 24 h et se renouvelle à la main sur le [portail Riot](https://developer.riotgames.com) ; une clé Personal n'expire pas. Si la clé est refusée, le bot reste en ligne et prévient dans Discord. Après l'avoir changée dans `.env`, relancer `docker compose up -d`.
 
