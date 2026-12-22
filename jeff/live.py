@@ -1,9 +1,9 @@
 import random
 
 import discord
+from discord.utils import escape_markdown
 
 from .announce import SPLASH, queue_name
-from .render import render_card
 
 MAX_ELAPSED = 600
 
@@ -26,21 +26,16 @@ async def new_live_game(db, riot, player):
     return (game, champion) if game.elapsed < MAX_ELAPSED else None
 
 
-async def live_announcement(player, game, champion):
+def live_announcement(player, game, champion):
     champion_id, champion_name = champion
-    queue = queue_name(game.queue)
-    splash = SPLASH.format(champion_id)
-    message = {
+    embed = discord.Embed(
+        title=f"🎮 En partie · {champion_name}",
+        description=f"**{escape_markdown(player['game_name'])}** · {queue_name(game.queue)}",
+        color=discord.Color.blue(),
+    )
+    embed.set_image(url=SPLASH.format(champion_id))
+    return {
         "content": random.choice(PHRASES).format(m=f"<@{player['discord_id']}>", c=champion_name),
+        "embed": embed,
         "allowed_mentions": discord.AllowedMentions.none(),
     }
-    title = f"{player['game_name']} est en partie"
-    card = await render_card(
-        "live.html", f"{title} · {queue} · {champion_name}",
-        name=player["game_name"], queue=queue, champion=champion_name, splash=splash,
-    )
-    if card:
-        return {**message, "file": card}
-    embed = discord.Embed(title=title, description=f"{queue} · {champion_name}", color=discord.Color.blue())
-    embed.set_image(url=splash)
-    return {**message, "embed": embed}

@@ -66,12 +66,12 @@ class Jeff(discord.Client):
 
     async def announce_finished(self, player):
         for result in await self.tracker.check(player, int(time.time())):
-            await self.post(player["channel_id"], **await announcement(player, result))
+            await self.post(player["channel_id"], **announcement(player, result))
 
     async def announce_live(self, player):
         live = await new_live_game(self.db, self.riot, player)
         if live:
-            await self.post(player["channel_id"], **await live_announcement(player, *live))
+            await self.post(player["channel_id"], **live_announcement(player, *live))
 
     @poll.before_loop
     async def before_poll(self):

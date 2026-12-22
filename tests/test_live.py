@@ -34,11 +34,8 @@ def test_each_live_game_is_announced_once(db):
     assert db.live_game(1) is None
 
 
-def test_announcement_does_not_ping(db, monkeypatch):
-    monkeypatch.setattr(live, "render_card", AsyncMock(return_value=None))
-    message = asyncio.run(
-        live.live_announcement(db.players()[0], LiveGame(1, 420, 62, 30), ("MonkeyKing", "Wukong"))
-    )
+def test_announcement_does_not_ping(db):
+    message = live.live_announcement(db.players()[0], LiveGame(1, 420, 62, 30), ("MonkeyKing", "Wukong"))
     assert "<@3>" in message["content"] and "Wukong" in message["content"]
     assert message["allowed_mentions"].users is False
     assert "MonkeyKing_0.jpg" in message["embed"].image.url

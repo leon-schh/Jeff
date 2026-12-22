@@ -7,7 +7,6 @@ from zoneinfo import ZoneInfo
 import discord
 from discord import app_commands
 
-from .render import render_card
 from .riot import SOLO
 
 PARIS = ZoneInfo("Europe/Paris")
@@ -31,18 +30,27 @@ def period_start(period, now):
     return int(datetime.fromtimestamp(now, PARIS).replace(hour=0, minute=0, second=0, microsecond=0).timestamp())
 
 
+def winrate_bar(winrate):
+    filled = round(winrate / 10)
+    return "🟩" * filled + "🟥" * (10 - filled)
+
+
 def recap_text(rows):
     blocks = []
     for _, group in groupby(rows, key=lambda row: row["id"]):
         group = list(group)
-        lines = [f"**{discord.utils.escape_markdown(group[0]['game_name'])}**"]
+        lines = [f"### {discord.utils.escape_markdown(group[0]['game_name'])}"]
         for row in group:
             queue = "Solo/Duo" if row["queue"] == SOLO else "Flex"
             winrate = round(100 * row["wins"] / (row["wins"] + row["losses"]))
-            lp = "LP inconnus" if row["lp"] is None else f"**{row['lp']:+d} LP**"
-            lines.append(f"{queue} : {row['wins']} V / {row['losses']} D ({winrate} %) · {lp}")
+            if row["lp"] is None:
+                lp = "LP inconnus"
+            else:
+                lp = f"{'📈' if row['lp'] >= 0 else '📉'} **{row['lp']:+d} LP**"
+            lines.append(f"**{queue}** · {row['wins']} V / {row['losses']} D · {lp}")
+            lines.append(f"{winrate_bar(winrate)} {winrate} %")
         blocks.append("\n".join(lines))
-    return "\n\n".join(blocks)[:4096]
+    return "\n".join(blocks)[:4096]
 
 
 def recap_roasts(rows):
@@ -70,19 +78,13 @@ def recap_roasts(rows):
 async def recap(interaction: discord.Interaction, periode: str = "day"):
     await interaction.response.defer()
     rows = interaction.client.db.ranked_totals(interaction.guild_id, period_start(periode, int(time.time())))
-    title = "Récap des 7 derniers jours" if periode == "week" else "Récap du jour"
-    text = recap_text(rows)
-    card = await render_card("recap.html", f"{title}\n{text}", title=title, rows=rows) if rows else None
-    if card:
-        message = await interaction.followup.send(file=card, wait=True)
-    else:
-        embed = discord.Embed(
-            title=title,
-            description=text or "Aucune partie classée sur cette période.",
-            color=discord.Color.blurple(),
-        )
-        embed.set_footer(text="Les LP sont comptés à partir de l'ajout du joueur avec /add.")
-        message = await interaction.followup.send(embed=embed, wait=True)
+    embed = discord.Embed(
+        title="📅 Récap des 7 derniers jours" if periode == "week" else "📅 Récap du jour",
+        description=recap_text(rows) or "Aucune partie classée sur cette période.",
+        color=discord.Color.blurple(),
+    )
+    embed.set_footer(text="Les LP sont comptés à partir de l'ajout du joueur avec /add.")
+    message = await interaction.followup.send(embed=embed, wait=True)
     roasts = recap_roasts(rows)
     if roasts:
         await interaction.client.post(interaction.channel_id, content=roasts, reference=message)

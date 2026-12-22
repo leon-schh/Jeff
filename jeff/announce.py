@@ -1,8 +1,9 @@
 import random
+from datetime import UTC, datetime
 
 import discord
+from discord.utils import escape_markdown
 
-from .render import render_card
 from .riot import RANKED
 
 SPLASH = "https://ddragon.leagueoflegends.com/cdn/img/champion/splash/{}_0.jpg"
@@ -60,40 +61,23 @@ def roast(game, mention):
 def lp_text(result):
     if result.lp_delta is None:
         return "Inconnu"
-    text = f"{result.lp_delta:+d} LP"
-    return f"{text} (sur {result.lp_games} parties)" if result.lp_games > 1 else text
+    icon = "📈" if result.lp_delta >= 0 else "📉"
+    text = f"{icon} **{result.lp_delta:+d} LP**"
+    return f"{text}\nsur {result.lp_games} parties" if result.lp_games > 1 else text
 
 
-async def announcement(player, result):
+def announcement(player, result):
     game = result.game
-    content = roast(game, f"<@{player['discord_id']}>")
-    embed = game_embed(player, result)
-    card = await render_card(
-        "game.html",
-        " · ".join([embed.title, embed.description, *(f"{f.name} : {f.value}" for f in embed.fields)]),
-        game=game,
-        name=game.game_name or player["game_name"],
-        queue=embed.description,
-        ranked=game.queue in RANKED.values(),
-        result=result,
-        splash=SPLASH.format(game.champion),
-    )
-    return {"content": content, "file": card} if card else {"content": content, "embed": embed}
-
-
-def game_embed(player, result):
-    game = result.game
+    ratio = (game.kills + game.assists) / max(game.deaths, 1)
     embed = discord.Embed(
-        title=f"{'Victoire' if game.win else 'Défaite'} de {game.game_name or player['game_name']}",
-        description=queue_name(game.queue),
+        title=f"{'🏆 Victoire' if game.win else '💀 Défaite'} · {game.champion}",
+        description=f"**{escape_markdown(game.game_name or player['game_name'])}** · {queue_name(game.queue)}",
         color=discord.Color.green() if game.win else discord.Color.red(),
+        timestamp=datetime.fromtimestamp(game.ended_at, UTC),
     )
-    embed.add_field(name=game.champion, value=f"{game.kills}/{game.deaths}/{game.assists}")
+    embed.add_field(name="KDA", value=f"⚔️ **{game.kills} / {game.deaths} / {game.assists}**\nratio {ratio:.1f}")
     if game.queue in RANKED.values():
-        embed.add_field(name="Gain" if (result.lp_delta or 0) >= 0 else "Perte", value=lp_text(result))
-        embed.add_field(
-            name="Rang actuel",
-            value=f"{result.rank.label}, {result.rank.lp} LP" if result.rank else "Non classé",
-        )
+        embed.add_field(name="LP", value=lp_text(result))
+        embed.add_field(name="Rang actuel", value=result.rank.badge if result.rank else "Non classé")
     embed.set_image(url=SPLASH.format(game.champion))
-    return embed
+    return {"content": roast(game, f"<@{player['discord_id']}>"), "embed": embed}

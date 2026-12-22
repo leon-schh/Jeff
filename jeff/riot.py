@@ -23,6 +23,10 @@ TIERS = {
     "PLATINUM": "Platine", "EMERALD": "Émeraude", "DIAMOND": "Diamant",
     "MASTER": "Maître", "GRANDMASTER": "Grand Maître", "CHALLENGER": "Challenger",
 }
+TIER_ICONS = {
+    "IRON": "⚫", "BRONZE": "🟤", "SILVER": "⚪", "GOLD": "🟡", "PLATINUM": "🔵", "EMERALD": "🟢",
+    "DIAMOND": "💎", "MASTER": "🟣", "GRANDMASTER": "🔴", "CHALLENGER": "👑",
+}
 APEX = ("MASTER", "GRANDMASTER", "CHALLENGER")
 DIVISIONS = ("IV", "III", "II", "I")
 
@@ -59,6 +63,10 @@ class Rank:
     def label(self):
         name = TIERS[self.tier]
         return name if self.tier in APEX else f"{name} {self.division}"
+
+    @property
+    def badge(self):
+        return f"{TIER_ICONS[self.tier]} {self.label} · **{self.lp} LP**"
 
 
 @dataclass(frozen=True)
