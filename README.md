@@ -27,7 +27,7 @@ Fichier `.env` à la racine, jamais commité :
 | `RIOT_PLATFORM` | Serveur de jeu, `euw1` par défaut |
 | `DATABASE_PATH` | Base SQLite, `data/jeff.db` par défaut |
 
-Le bot s'invite avec les scopes `bot` et `applications.commands`, et les permissions « Voir les salons », « Envoyer des messages », « Joindre des fichiers », « Intégrer des liens » et « Voir les anciens messages ».
+Le bot s'invite avec les scopes `bot` et `applications.commands`, et les permissions « Voir les salons », « Envoyer des messages », « Intégrer des liens » et « Voir les anciens messages ».
 
 Une clé Riot de développement expire après 24 h et se renouvelle à la main sur le [portail Riot](https://developer.riotgames.com) ; une clé Personal n'expire pas. Si la clé est refusée, le bot reste en ligne et prévient dans Discord. Après l'avoir changée dans `.env`, relancer `docker compose up -d`.
 
@@ -45,14 +45,9 @@ Sans Docker :
 ```sh
 python3 -m venv .venv
 .venv/bin/pip install -r requirements-dev.txt
-.venv/bin/playwright install --only-shell chromium
 .venv/bin/python -m jeff
 .venv/bin/python -m pytest
 ```
-
-## Apparence des messages
-
-Discord n'accepte ni CSS ni JavaScript dans les messages. Les annonces, `/recap` et `/leaderboard` sont donc des pages HTML/CSS (`jeff/templates/`) converties en images par Chromium (`render.py`), puis envoyées en pièce jointe. Pour changer le style, modifier `jeff/templates/style.css`. Si le rendu échoue, le bot envoie le même contenu dans un embed classique.
 
 ## Fonctionnement
 
