@@ -63,7 +63,7 @@ class Jeff(discord.Client):
                 log.exception("Échec du suivi de %s", player["game_name"])
                 continue
             for result in results:
-                await self.post(player["channel_id"], **announcement(player, result))
+                await self.post(player["channel_id"], **await announcement(player, result))
 
     @poll.before_loop
     async def before_poll(self):

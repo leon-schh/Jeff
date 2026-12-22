@@ -2,7 +2,7 @@ import asyncio
 
 import pytest
 
-from jeff.announce import announcement
+from jeff.announce import game_embed, roast
 from jeff.db import Database
 from jeff.riot import FLEX, SOLO, Game, Rank, RiotError
 from jeff.tracker import Tracker
@@ -57,9 +57,8 @@ def test_announces_once_with_lp_delta(env):
     riot.entries = {SOLO: gold(70, 11)}
     [result] = check()
     assert result.lp_delta == 20
-    message = announcement(db.players()[0], result)
-    assert "<@3>" in message["content"]
-    assert [f.value for f in message["embed"].fields] == ["5/2/7", "+20 LP", "Or II, 70 LP"]
+    assert "<@3>" in roast(result.game, "<@3>")
+    assert [f.value for f in game_embed(db.players()[0], result).fields] == ["5/2/7", "+20 LP", "Or II, 70 LP"]
     assert check() == []
 
 
@@ -94,7 +93,7 @@ def test_remake_is_ignored_and_first_flex_has_unknown_delta(env):
     riot.play(game("A", win=None), game("B", queue=FLEX))
     [result] = check()
     assert (result.game.match_id, result.lp_delta, result.rank) == ("B", None, None)
-    announcement(db.players()[0], result)
+    game_embed(db.players()[0], result)
     assert [row["queue"] for row in db.ranked_totals(1, 0)] == [FLEX]
 
 

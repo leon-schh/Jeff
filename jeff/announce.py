@@ -2,6 +2,7 @@ import random
 
 import discord
 
+from .render import render_card
 from .riot import RANKED
 
 SPLASH = "https://ddragon.leagueoflegends.com/cdn/img/champion/splash/{}_0.jpg"
@@ -59,7 +60,24 @@ def lp_text(result):
     return f"{text} (sur {result.lp_games} parties)" if result.lp_games > 1 else text
 
 
-def announcement(player, result):
+async def announcement(player, result):
+    game = result.game
+    content = roast(game, f"<@{player['discord_id']}>")
+    embed = game_embed(player, result)
+    card = await render_card(
+        "game.html",
+        " · ".join([embed.title, embed.description, *(f"{f.name} : {f.value}" for f in embed.fields)]),
+        game=game,
+        name=game.game_name or player["game_name"],
+        queue=embed.description,
+        ranked=game.queue in RANKED.values(),
+        result=result,
+        splash=SPLASH.format(game.champion),
+    )
+    return {"content": content, "file": card} if card else {"content": content, "embed": embed}
+
+
+def game_embed(player, result):
     game = result.game
     embed = discord.Embed(
         title=f"{'Victoire' if game.win else 'Défaite'} de {game.game_name or player['game_name']}",
@@ -74,4 +92,4 @@ def announcement(player, result):
             value=f"{result.rank.label}, {result.rank.lp} LP" if result.rank else "Non classé",
         )
     embed.set_image(url=SPLASH.format(game.champion))
-    return {"content": roast(game, f"<@{player['discord_id']}>"), "embed": embed}
+    return embed
