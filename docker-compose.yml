@@ -1,0 +1,10 @@
+services:
+  jeff:
+    build: .
+    env_file: .env
+    restart: unless-stopped
+    volumes:
+      - jeff-data:/app/data
+
+volumes:
+  jeff-data:
