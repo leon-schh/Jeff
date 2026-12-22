@@ -16,7 +16,7 @@ Bot Discord qui suit les parties classées Solo/Duo de League of Legends des jou
 Seules les parties classées Solo/Duo sont annoncées.
 
 - **Début de partie** : le champion joué, avec une mention qui ne notifie pas le joueur. Une partie commencée depuis plus de 10 minutes n'est pas annoncée. Un joueur en mode streamer peut être invisible pour l'API : seule la fin de sa partie est alors annoncée.
-- **Fin de partie** : résultat, KDA, LP, rang et roast, en mentionnant le joueur.
+- **Fin de partie** : résultat, KDA, LP, rang et roast, en mentionnant le joueur. Si le joueur a feed (défaite avec au moins 8 morts et un ratio KDA sous 2), le message contient aussi un `@here`.
 
 ## Configuration
 
@@ -29,7 +29,7 @@ Fichier `.env` à la racine, jamais commité :
 | `RIOT_PLATFORM` | Serveur de jeu, `euw1` par défaut |
 | `DATABASE_PATH` | Base SQLite, `data/jeff.db` par défaut |
 
-Le bot s'invite avec les scopes `bot` et `applications.commands`, et les permissions « Voir les salons », « Envoyer des messages », « Intégrer des liens » et « Voir les anciens messages ».
+Le bot s'invite avec les scopes `bot` et `applications.commands`, et les permissions « Voir les salons », « Envoyer des messages », « Intégrer des liens », « Voir les anciens messages » et « Mentionner @everyone, @here et tous les rôles ».
 
 Une clé Riot de développement expire après 24 h et se renouvelle à la main sur le [portail Riot](https://developer.riotgames.com) ; une clé Personal n'expire pas. Si la clé est refusée, le bot reste en ligne et prévient dans Discord. Après l'avoir changée dans `.env`, relancer `docker compose up -d`.
 

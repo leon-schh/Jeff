@@ -46,8 +46,12 @@ ROASTS = {
 }
 
 
+def has_fed(game):
+    return game.deaths >= 8 and game.kills + game.assists < 2 * game.deaths
+
+
 def roast(game, mention):
-    fed = game.deaths >= 8 and game.kills + game.assists < 2 * game.deaths
+    fed = has_fed(game)
     if game.win:
         category = "carried" if fed else "win"
     else:
@@ -78,4 +82,8 @@ def announcement(player, result):
     embed.add_field(name="LP", value=lp_text(result))
     embed.add_field(name="Rang actuel", value=result.rank.badge if result.rank else "Non classé")
     embed.set_image(url=SPLASH.format(game.champion))
-    return {"content": roast(game, f"<@{player['discord_id']}>"), "embed": embed}
+    message = {"content": roast(game, f"<@{player['discord_id']}>"), "embed": embed}
+    if has_fed(game) and not game.win:
+        message["content"] = f"@here {message['content']}"
+        message["allowed_mentions"] = discord.AllowedMentions(users=True, everyone=True, roles=False)
+    return message
