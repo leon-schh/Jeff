@@ -12,6 +12,7 @@ from .announce import announcement
 from .db import Database
 from .leaderboard import leaderboard
 from .recap import recap
+from .remove import remove
 from .riot import RiotAuthError, RiotClient, RiotError
 from .tracker import Tracker
 
@@ -37,6 +38,7 @@ class Jeff(discord.Client):
         self.riot = RiotClient(self.session, os.environ["RIOT_API_KEY"], os.getenv("RIOT_PLATFORM", "euw1"))
         self.tracker = Tracker(self.db, self.riot)
         self.tree.add_command(add)
+        self.tree.add_command(remove)
         self.tree.add_command(recap)
         self.tree.add_command(leaderboard)
         await self.tree.sync()

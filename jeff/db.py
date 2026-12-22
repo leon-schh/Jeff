@@ -39,6 +39,7 @@ class Database:
             Path(path).parent.mkdir(parents=True, exist_ok=True)
         self.conn = sqlite3.connect(path)
         self.conn.row_factory = sqlite3.Row
+        self.conn.execute("PRAGMA foreign_keys = ON")
         self.conn.executescript(SCHEMA)
 
     def _write(self, sql, args):
@@ -57,6 +58,12 @@ class Database:
                     "INSERT INTO ranks VALUES (?, ?, ?, ?)", (player_id, queue, rank.score, rank.played)
                 )
         return player_id
+
+    def remove_player(self, player_id):
+        with self.conn:
+            self.conn.execute("DELETE FROM games WHERE player_id = ?", (player_id,))
+            self.conn.execute("DELETE FROM ranks WHERE player_id = ?", (player_id,))
+            self.conn.execute("DELETE FROM players WHERE id = ?", (player_id,))
 
     def players(self, guild_id=None):
         if guild_id is None:
