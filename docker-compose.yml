@@ -2,6 +2,7 @@ services:
   jeff:
     build: .
     env_file: .env
+    init: true
     restart: unless-stopped
     volumes:
       - jeff-data:/app/data
