@@ -16,12 +16,18 @@ ROASTS = {
         "{m}, ton {c} vient de demander son transfert.",
         "{m}, tu as essayé d'allumer l'écran ?",
         "{m}, techniquement tu as fini deuxième.",
+        "{m}, tu pues la merde c'est chaud...",
+        "{m}, ta mère vient de te renier.",
+        "{m}, t'as le droit d'utiliser tes bras tu sais ?",
+        "{m}, tes mates auraient gagné avec Kadeem à ta place...",
+        "{m}, la relève d'Hiro ?",
     ],
     "feed": [
         "{m}, {d} morts : l'écran gris, c'est ton fond d'écran ?",
         "{m}, {d} morts sur {c}. L'équipe adverse te remercie pour les golds.",
         "{m}, {d} morts… la fontaine t'a proposé un abonnement.",
         "{m}, à {d} morts, ce n'est plus du feed, c'est du mécénat.",
+        "AHAHAHAHAHAHHAAHAHAHAHAHH {m} ",
     ],
     "win": [
         "{m}, bien joué ! Enfin, surtout aux quatre autres.",
@@ -29,11 +35,13 @@ ROASTS = {
         "{m}, profite, la loser queue t'attend juste derrière.",
         "{m}, ton {c} a gagné. Toi, tu étais là.",
         "{m}, screenshot vite, personne ne va te croire.",
+        "{m}, Combien t'as payé le boost ?",
     ],
     "carried": [
         "{m}, {k}/{d}/{a} et ça gagne quand même. Ton dos va bien ? Celui de ton équipe, non.",
         "{m}, gagner avec {d} morts, c'est plus un carry, c'est un déménagement.",
         "{m}, pense à envoyer des fleurs à ton équipe pour ce {k}/{d}/{a}.",
+        "{m}, la lose streak te guette vu la bouse que tu viens de  lacher",
     ],
 }
 
