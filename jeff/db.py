@@ -102,7 +102,7 @@ class Database:
 
     def ranked_totals(self, guild_id, since):
         return self.conn.execute(
-            "SELECT p.id, p.game_name, g.queue, SUM(g.win) AS wins, SUM(1 - g.win) AS losses,"
+            "SELECT p.id, p.discord_id, p.game_name, g.queue, SUM(g.win) AS wins, SUM(1 - g.win) AS losses,"
             " SUM(g.lp_delta) AS lp"
             " FROM players p JOIN games g ON g.player_id = p.id"
             " WHERE p.guild_id = ? AND g.ended_at >= ? AND g.win IS NOT NULL AND g.queue IN (420, 440)"

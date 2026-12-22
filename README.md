@@ -8,7 +8,7 @@ Bot Discord qui suit les parties League of Legends des joueurs enregistrés et l
 | --- | --- |
 | `/add riot_id:Pseudo#TAG [membre:@quelqu'un]` | Supervise un compte Riot. Les annonces mentionnent `membre` (par défaut, l'auteur de la commande) et arrivent dans le salon où la commande est lancée. |
 | `/remove riot_id:Pseudo#TAG` | Arrête la supervision du compte et supprime son historique. Les comptes supervisés sont proposés à la saisie. |
-| `/recap [periode:day\|week]` | Parties classées gagnées et perdues, et différentiel de LP : depuis minuit, heure de Paris (`day`, par défaut), ou sur 7 jours glissants (`week`). |
+| `/recap [periode:day\|week]` | Parties classées gagnées et perdues, et différentiel de LP : depuis minuit, heure de Paris (`day`, par défaut), ou sur 7 jours glissants (`week`). Le bot répond ensuite à son propre message pour roast les joueurs sous 30 % de winrate, files classées confondues. |
 | `/leaderboard` | Classement Solo/Duo des joueurs du serveur. |
 
 ## Configuration
