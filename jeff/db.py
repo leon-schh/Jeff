@@ -70,6 +70,9 @@ class Database:
             return self.conn.execute("SELECT * FROM players ORDER BY id").fetchall()
         return self.conn.execute("SELECT * FROM players WHERE guild_id = ? ORDER BY id", (guild_id,)).fetchall()
 
+    def link_member(self, guild_id, puuid, discord_id):
+        self._write("UPDATE players SET discord_id = ? WHERE guild_id = ? AND puuid = ?", (discord_id, guild_id, puuid))
+
     def set_puuid(self, player_id, puuid):
         self._write("UPDATE players SET puuid = ? WHERE id = ?", (puuid, player_id))
 
