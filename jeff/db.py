@@ -30,6 +30,10 @@ CREATE TABLE IF NOT EXISTS games (
     lp_delta INTEGER,
     PRIMARY KEY (player_id, match_id)
 );
+CREATE TABLE IF NOT EXISTS live_games (
+    player_id INTEGER PRIMARY KEY REFERENCES players(id),
+    game_id INTEGER NOT NULL
+);
 """
 
 
@@ -62,6 +66,7 @@ class Database:
     def remove_player(self, player_id):
         with self.conn:
             self.conn.execute("DELETE FROM games WHERE player_id = ?", (player_id,))
+            self.conn.execute("DELETE FROM live_games WHERE player_id = ?", (player_id,))
             self.conn.execute("DELETE FROM ranks WHERE player_id = ?", (player_id,))
             self.conn.execute("DELETE FROM players WHERE id = ?", (player_id,))
 
@@ -92,6 +97,13 @@ class Database:
             self._write("DELETE FROM ranks WHERE player_id = ? AND queue = ?", (player_id, queue))
         else:
             self._write("REPLACE INTO ranks VALUES (?, ?, ?, ?)", (player_id, queue, rank.score, rank.played))
+
+    def live_game(self, player_id):
+        row = self.conn.execute("SELECT game_id FROM live_games WHERE player_id = ?", (player_id,)).fetchone()
+        return row["game_id"] if row else None
+
+    def set_live_game(self, player_id, game_id):
+        self._write("REPLACE INTO live_games VALUES (?, ?)", (player_id, game_id))
 
     def known_games(self, player_id):
         rows = self.conn.execute("SELECT match_id FROM games WHERE player_id = ?", (player_id,))

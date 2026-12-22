@@ -9,7 +9,7 @@ SPLASH = "https://ddragon.leagueoflegends.com/cdn/img/champion/splash/{}_0.jpg"
 
 QUEUES = {
     400: "Normale Draft", 420: "Classée Solo/Duo", 430: "Normale Blind", 440: "Classée Flex",
-    450: "ARAM", 480: "Swiftplay", 490: "Partie rapide", 700: "Clash", 1700: "Arena", 1710: "Arena",
+    450: "ARAM", 480: "Swiftplay", 490: "Partie rapide", 700: "Clash", 1700: "Arena", 1710: "Arena", 1750: "Arena",
 }
 
 ROASTS = {
@@ -40,6 +40,10 @@ ROASTS = {
         "{m}, pense à envoyer des fleurs à ton équipe pour ce {k}/{d}/{a}.",
     ],
 }
+
+
+def queue_name(queue):
+    return QUEUES.get(queue, "Autre mode")
 
 
 def roast(game, mention):
@@ -81,7 +85,7 @@ def game_embed(player, result):
     game = result.game
     embed = discord.Embed(
         title=f"{'Victoire' if game.win else 'Défaite'} de {game.game_name or player['game_name']}",
-        description=QUEUES.get(game.queue, "Autre mode"),
+        description=queue_name(game.queue),
         color=discord.Color.green() if game.win else discord.Color.red(),
     )
     embed.add_field(name=game.champion, value=f"{game.kills}/{game.deaths}/{game.assists}")

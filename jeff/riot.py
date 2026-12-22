@@ -9,6 +9,8 @@ SOLO = 420
 FLEX = 440
 RANKED = {"RANKED_SOLO_5x5": SOLO, "RANKED_FLEX_SR": FLEX}
 
+DDRAGON = "https://ddragon.leagueoflegends.com"
+
 REGIONS = {
     "euw1": "europe", "eun1": "europe", "tr1": "europe", "ru": "europe", "me1": "europe",
     "na1": "americas", "br1": "americas", "la1": "americas", "la2": "americas",
@@ -73,6 +75,14 @@ class Game:
     tag_line: str
 
 
+@dataclass(frozen=True)
+class LiveGame:
+    game_id: int
+    queue: int
+    champion_id: int
+    elapsed: int
+
+
 def parse_match(match, puuid):
     info = match["info"]
     me = next(p for p in info["participants"] if p["puuid"] == puuid)
@@ -97,6 +107,7 @@ class RiotClient:
         self.api_key = api_key
         self.platform = platform
         self.region = REGIONS[platform]
+        self.champions = {}
 
     async def _get(self, host, path, **params):
         url = URL(f"https://{host}.api.riotgames.com{path}", encoded=True).with_query(params)
@@ -145,3 +156,30 @@ class RiotClient:
 
     async def game(self, match_id, puuid):
         return parse_match(await self._get(self.region, f"/lol/match/v5/matches/{match_id}"), puuid)
+
+    async def live_game(self, puuid):
+        try:
+            data = await self._get(self.platform, f"/lol/spectator/v5/active-games/by-summoner/{puuid}")
+        except RiotError as error:
+            if error.status != 404:
+                raise
+            return None
+        # Le mode streamer peut masquer le puuid du joueur
+        me = next((p for p in data["participants"] if p.get("puuid") == puuid), None)
+        if me is None:
+            return None
+        return LiveGame(data["gameId"], data.get("gameQueueConfigId", 0), me["championId"], data["gameLength"])
+
+    async def champion(self, champion_id):
+        """Renvoie l'identifiant Data Dragon et le nom français du champion."""
+        if champion_id not in self.champions:
+            version = (await self._ddragon("/api/versions.json"))[0]
+            data = (await self._ddragon(f"/cdn/{version}/data/fr_FR/champion.json"))["data"]
+            self.champions = {int(c["key"]): (c["id"], c["name"]) for c in data.values()}
+        return self.champions[champion_id]
+
+    async def _ddragon(self, path):
+        async with self.session.get(
+            DDRAGON + path, timeout=aiohttp.ClientTimeout(total=15), raise_for_status=True
+        ) as response:
+            return await response.json()
