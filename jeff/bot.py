@@ -11,6 +11,7 @@ from .add import add
 from .announce import announcement
 from .db import Database
 from .leaderboard import leaderboard
+from .live import live_announcement, new_live_game
 from .recap import recap
 from .remove import remove
 from .riot import RiotAuthError, RiotClient, RiotError
@@ -52,18 +53,25 @@ class Jeff(discord.Client):
     @tasks.loop(seconds=60)
     async def poll(self):
         for player in self.db.players():
-            try:
-                results = await self.tracker.check(player, int(time.time()))
-                self.key_alert_sent = False
-            except RiotAuthError:
-                log.error("Clé API Riot refusée")
-                await self.alert_invalid_key()
-                return
-            except Exception:
-                log.exception("Échec du suivi de %s", player["game_name"])
-                continue
-            for result in results:
-                await self.post(player["channel_id"], **await announcement(player, result))
+            for step in (self.announce_finished, self.announce_live):
+                try:
+                    await step(player)
+                    self.key_alert_sent = False
+                except RiotAuthError:
+                    log.error("Clé API Riot refusée")
+                    await self.alert_invalid_key()
+                    return
+                except Exception:
+                    log.exception("Échec du suivi de %s", player["game_name"])
+
+    async def announce_finished(self, player):
+        for result in await self.tracker.check(player, int(time.time())):
+            await self.post(player["channel_id"], **await announcement(player, result))
+
+    async def announce_live(self, player):
+        live = await new_live_game(self.db, self.riot, player)
+        if live:
+            await self.post(player["channel_id"], **await live_announcement(player, *live))
 
     @poll.before_loop
     async def before_poll(self):

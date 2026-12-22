@@ -11,6 +11,11 @@ Bot Discord qui suit les parties League of Legends des joueurs enregistrés et l
 | `/recap [periode:day\|week]` | Parties classées gagnées et perdues, et différentiel de LP : depuis minuit, heure de Paris (`day`, par défaut), ou sur 7 jours glissants (`week`). Le bot répond ensuite à son propre message pour roast les joueurs sous 30 % de winrate, files classées confondues. |
 | `/leaderboard` | Classement Solo/Duo des joueurs du serveur. |
 
+## Annonces automatiques
+
+- **Début de partie** : le champion joué, avec une mention qui ne notifie pas le joueur. Une partie commencée depuis plus de 10 minutes n'est pas annoncée. Un joueur en mode streamer peut être invisible pour l'API : seule la fin de sa partie est alors annoncée.
+- **Fin de partie** : résultat, KDA, LP, rang et roast, en mentionnant le joueur.
+
 ## Configuration
 
 Fichier `.env` à la racine, jamais commité :
@@ -51,7 +56,7 @@ Discord n'accepte ni CSS ni JavaScript dans les messages. Les annonces, `/recap`
 
 ## Fonctionnement
 
-Chaque minute, `tracker.py` demande à Riot les parties récentes de chaque joueur et traite celles absentes de la base.
+Chaque minute, pour chaque joueur, `tracker.py` demande à Riot les parties récentes et traite celles absentes de la base, puis `live.py` regarde s'il est en partie. Cela fait au moins deux requêtes par joueur et par minute : avec la limite de 100 requêtes par 2 minutes d'une clé de développement ou Personal, compter 20 joueurs au maximum pour garder ce rythme.
 
 Riot ne fournit pas les LP gagnés par partie : le bot compare le rang avant et après. En conséquence :
 
