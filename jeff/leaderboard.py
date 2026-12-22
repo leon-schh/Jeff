@@ -3,15 +3,19 @@ import asyncio
 import discord
 from discord import app_commands
 
+from .render import render_card
 from .riot import SOLO
 
 MAX_ROWS = 25
 
 
-def leaderboard_table(standings):
-    ordered = sorted(standings, key=lambda s: s[1].score if s[1] else -1, reverse=True)
+def by_rank(standings):
+    return sorted(standings, key=lambda s: s[1].score if s[1] else -1, reverse=True)[:MAX_ROWS]
+
+
+def leaderboard_table(ordered):
     lines = [f"{'#':>2} {'Joueur':<16} {'Rang':<13} {'LP':>4} {'V/D':>9} {'WR':>4}"]
-    for position, (name, rank) in enumerate(ordered[:MAX_ROWS], 1):
+    for position, (name, rank) in enumerate(ordered, 1):
         name = name.replace("`", "'")
         if rank is None:
             lines.append(f"{position:>2} {name:<16} Non classé")
@@ -32,7 +36,12 @@ async def leaderboard(interaction: discord.Interaction):
         return
     await interaction.response.defer()
     ranks = await asyncio.gather(*(bot.riot.ranks(player["puuid"]) for player in players))
-    table = leaderboard_table([(p["game_name"], r.get(SOLO)) for p, r in zip(players, ranks)])
+    standings = by_rank([(p["game_name"], r.get(SOLO)) for p, r in zip(players, ranks)])
+    table = leaderboard_table(standings)
+    card = await render_card("leaderboard.html", table.strip("`\n"), standings=standings)
+    if card:
+        await interaction.followup.send(file=card)
+        return
     await interaction.followup.send(
         embed=discord.Embed(title="Leaderboard Solo/Duo", description=table, color=discord.Color.gold())
     )

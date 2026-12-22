@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="sheet board">
+  <h1>Leaderboard</h1>
+  <p class="subtitle muted">Classée Solo/Duo</p>
+  <section>
+  {% for name, rank in standings %}
+  <div class="row">
+    <span class="position num">{{ loop.index }}</span>
+    <div style="min-width: 0">
+      <div class="name">{{ name }}</div>
+      {% if rank %}
+      <div class="tier {{ rank.tier }}">{{ rank.label }}</div>
+      {% else %}
+      <div class="muted">Non classé</div>
+      {% endif %}
+    </div>
+    {% if rank %}
+    <span class="lp num">{{ rank.lp }} LP</span>
+    {% set winrate = (100 * rank.wins / (rank.played or 1))|round|int %}
+    <div>
+      <div class="record num"><span class="muted">{{ rank.wins }}/{{ rank.losses }}</span><b>{{ winrate }} %</b></div>
+      <div class="bar"><i style="width: {{ winrate }}%"></i></div>
+    </div>
+    {% endif %}
+  </div>
+  {% endfor %}
+  </section>
+</div>
+{% endblock %}
