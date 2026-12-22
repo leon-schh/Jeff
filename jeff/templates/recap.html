@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="sheet recap">
+  <h1>{{ title }}</h1>
+  <div class="subtitle muted">LP comptés depuis l'ajout du joueur</div>
+  {% for player in rows|groupby("id") %}
+  <div class="row">
+    <div class="name">{{ player.list[0].game_name }}</div>
+    {% for row in player.list %}
+    {% set winrate = (100 * row.wins / (row.wins + row.losses))|round|int %}
+    <div class="queue">
+      <span class="muted">{{ "Solo/Duo" if row.queue == 420 else "Flex" }}</span>
+      <span class="num"><b class="win">{{ row.wins }} V</b> <b class="loss">{{ row.losses }} D</b></span>
+      <div class="bar"><i style="width: {{ winrate }}%"></i></div>
+      <span class="num">{{ winrate }} %</span>
+      {% if row.lp is none %}
+      <span class="lp muted">LP inconnus</span>
+      {% else %}
+      <span class="lp num {{ 'win' if row.lp >= 0 else 'loss' }}">{{ "%+d"|format(row.lp) }} LP</span>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

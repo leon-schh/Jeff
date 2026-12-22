@@ -6,6 +6,7 @@ from zoneinfo import ZoneInfo
 import discord
 from discord import app_commands
 
+from .render import render_card
 from .riot import SOLO
 
 PARIS = ZoneInfo("Europe/Paris")
@@ -40,11 +41,18 @@ def recap_text(rows):
 ])
 @app_commands.guild_only()
 async def recap(interaction: discord.Interaction, periode: str = "day"):
+    await interaction.response.defer()
     rows = interaction.client.db.ranked_totals(interaction.guild_id, period_start(periode, int(time.time())))
+    title = "Récap des 7 derniers jours" if periode == "week" else "Récap du jour"
+    text = recap_text(rows)
+    card = await render_card("recap.html", f"{title}\n{text}", title=title, rows=rows) if rows else None
+    if card:
+        await interaction.followup.send(file=card)
+        return
     embed = discord.Embed(
-        title="Récap des 7 derniers jours" if periode == "week" else "Récap du jour",
-        description=recap_text(rows) or "Aucune partie classée sur cette période.",
+        title=title,
+        description=text or "Aucune partie classée sur cette période.",
         color=discord.Color.blurple(),
     )
     embed.set_footer(text="Les LP sont comptés à partir de l'ajout du joueur avec /add.")
-    await interaction.response.send_message(embed=embed)
+    await interaction.followup.send(embed=embed)
