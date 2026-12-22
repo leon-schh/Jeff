@@ -1,0 +1,50 @@
+import time
+from datetime import datetime
+from itertools import groupby
+from zoneinfo import ZoneInfo
+
+import discord
+from discord import app_commands
+
+from .riot import SOLO
+
+PARIS = ZoneInfo("Europe/Paris")
+WEEK = 7 * 86400
+
+
+def period_start(period, now):
+    if period == "week":
+        return now - WEEK
+    return int(datetime.fromtimestamp(now, PARIS).replace(hour=0, minute=0, second=0, microsecond=0).timestamp())
+
+
+def recap_text(rows):
+    blocks = []
+    for _, group in groupby(rows, key=lambda row: row["id"]):
+        group = list(group)
+        lines = [f"**{discord.utils.escape_markdown(group[0]['game_name'])}**"]
+        for row in group:
+            queue = "Solo/Duo" if row["queue"] == SOLO else "Flex"
+            winrate = round(100 * row["wins"] / (row["wins"] + row["losses"]))
+            lp = "LP inconnus" if row["lp"] is None else f"**{row['lp']:+d} LP**"
+            lines.append(f"{queue} : {row['wins']} V / {row['losses']} D ({winrate} %) · {lp}")
+        blocks.append("\n".join(lines))
+    return "\n\n".join(blocks)[:4096]
+
+
+@app_commands.command(name="recap", description="Récapitulatif des parties classées")
+@app_commands.describe(periode="day : aujourd'hui (par défaut), week : 7 derniers jours")
+@app_commands.choices(periode=[
+    app_commands.Choice(name="day", value="day"),
+    app_commands.Choice(name="week", value="week"),
+])
+@app_commands.guild_only()
+async def recap(interaction: discord.Interaction, periode: str = "day"):
+    rows = interaction.client.db.ranked_totals(interaction.guild_id, period_start(periode, int(time.time())))
+    embed = discord.Embed(
+        title="Récap des 7 derniers jours" if periode == "week" else "Récap du jour",
+        description=recap_text(rows) or "Aucune partie classée sur cette période.",
+        color=discord.Color.blurple(),
+    )
+    embed.set_footer(text="Les LP sont comptés à partir de l'ajout du joueur avec /add.")
+    await interaction.response.send_message(embed=embed)

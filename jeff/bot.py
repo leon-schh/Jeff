@@ -10,6 +10,7 @@ from discord.ext import tasks
 from .add import add
 from .announce import announcement
 from .db import Database
+from .recap import recap
 from .riot import RiotAuthError, RiotClient, RiotError
 from .tracker import Tracker
 
@@ -35,6 +36,7 @@ class Jeff(discord.Client):
         self.riot = RiotClient(self.session, os.environ["RIOT_API_KEY"], os.getenv("RIOT_PLATFORM", "euw1"))
         self.tracker = Tracker(self.db, self.riot)
         self.tree.add_command(add)
+        self.tree.add_command(recap)
         await self.tree.sync()
         self.poll.start()
 
