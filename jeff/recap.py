@@ -1,5 +1,6 @@
 import random
 import time
+from collections import Counter, defaultdict
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
@@ -58,6 +59,37 @@ def recap_roasts(rows):
     return "\n".join(lines[:MAX_ROASTS])
 
 
+def recap_embed(title, rows):
+    embed = discord.Embed(
+        title=f"📅 Récap Solo/Duo {title}",
+        description=recap_text(rows) or "Aucune partie Solo/Duo sur cette période.",
+        color=discord.Color.blurple(),
+    )
+    return embed.set_footer(text="Les LP sont comptés à partir de l'ajout du joueur avec /add.")
+
+
+async def reply_roasts(bot, channel_id, message, rows):
+    roasts = recap_roasts(rows)
+    if roasts:
+        await bot.post(channel_id, content=roasts, reference=message)
+
+
+async def post_daily_recaps(bot, now):
+    """Publie le récap de la veille dans le salon le plus utilisé de chaque serveur."""
+    until = period_start("day", now)
+    since = period_start("day", until - 1)
+    day = datetime.fromtimestamp(since, PARIS)
+    channels = defaultdict(Counter)
+    for player in bot.db.players():
+        channels[player["guild_id"]][player["channel_id"]] += 1
+    for guild_id, counter in channels.items():
+        channel_id = counter.most_common(1)[0][0]
+        rows = bot.db.ranked_totals(guild_id, since, until)
+        message = await bot.post(channel_id, embed=recap_embed(f"du {day:%d/%m}", rows))
+        if message:
+            await reply_roasts(bot, channel_id, message, rows)
+
+
 @app_commands.command(name="recap", description="Récapitulatif des parties classées Solo/Duo")
 @app_commands.describe(periode="day : aujourd'hui (par défaut), week : 7 derniers jours")
 @app_commands.choices(periode=[
@@ -67,14 +99,8 @@ def recap_roasts(rows):
 @app_commands.guild_only()
 async def recap(interaction: discord.Interaction, periode: str = "day"):
     await interaction.response.defer()
-    rows = interaction.client.db.ranked_totals(interaction.guild_id, period_start(periode, int(time.time())))
-    embed = discord.Embed(
-        title="📅 Récap Solo/Duo des 7 derniers jours" if periode == "week" else "📅 Récap Solo/Duo du jour",
-        description=recap_text(rows) or "Aucune partie Solo/Duo sur cette période.",
-        color=discord.Color.blurple(),
-    )
-    embed.set_footer(text="Les LP sont comptés à partir de l'ajout du joueur avec /add.")
-    message = await interaction.followup.send(embed=embed, wait=True)
-    roasts = recap_roasts(rows)
-    if roasts:
-        await interaction.client.post(interaction.channel_id, content=roasts, reference=message)
+    now = int(time.time())
+    rows = interaction.client.db.ranked_totals(interaction.guild_id, period_start(periode, now), now + 1)
+    title = "des 7 derniers jours" if periode == "week" else "du jour"
+    message = await interaction.followup.send(embed=recap_embed(title, rows), wait=True)
+    await reply_roasts(interaction.client, interaction.channel_id, message, rows)

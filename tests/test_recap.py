@@ -3,7 +3,9 @@ from datetime import datetime
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
-from jeff.recap import PARIS, period_start, recap, recap_roasts, recap_text
+from jeff.db import Database
+from jeff.recap import PARIS, period_start, post_daily_recaps, recap, recap_roasts, recap_text
+from jeff.riot import SOLO, Game
 
 
 def test_day_starts_at_midnight_in_paris():
@@ -41,3 +43,26 @@ def test_roast_replies_to_the_recap_message():
     assert call.args == (2,)
     assert "<@30>" in call.kwargs["content"]
     assert call.kwargs["reference"] is interaction.followup.send.return_value
+
+
+def test_daily_recap_covers_yesterday_in_the_main_channel():
+    db = Database(":memory:")
+    for player_id, channel_id in ((1, 5), (2, 6), (3, 6)):
+        account = {"puuid": str(player_id), "gameName": f"J{player_id}", "tagLine": "EUW"}
+        db.add_player(1, channel_id, player_id * 10, account, 0, {})
+    midnight = int(datetime(2026, 12, 30, tzinfo=PARIS).timestamp())
+    for match_id, ended_at, win in (
+        ("avant", midnight - 86401, True), ("debut", midnight - 86400, False),
+        ("fin", midnight - 1, False), ("apres", midnight, True),
+    ):
+        db.add_game(1, Game(match_id, SOLO, ended_at, win, "Ahri", 0, 0, 0, "", ""))
+    bot = SimpleNamespace(db=db, post=AsyncMock())
+
+    asyncio.run(post_daily_recaps(bot, midnight + 60))
+
+    recap_call, roast_call = bot.post.await_args_list
+    assert recap_call.args == roast_call.args == (6,)
+    assert recap_call.kwargs["embed"].title.endswith("du 29/12")
+    assert "0 V / 2 D" in recap_call.kwargs["embed"].description
+    assert "<@10>" in roast_call.kwargs["content"]
+    assert roast_call.kwargs["reference"] is bot.post.return_value

@@ -78,7 +78,7 @@ def test_games_before_add_are_stored_silently(env):
     db, riot, check = env
     riot.play(game("A", NOW - 5000), game("B", NOW - 4000, win=False))
     assert check() == []
-    [row] = db.ranked_totals(1, 0)
+    [row] = db.ranked_totals(1, 0, NOW + 1)
     assert (row["wins"], row["losses"], row["lp"]) == (1, 1, None)
 
 
@@ -88,7 +88,7 @@ def test_batch_puts_total_delta_on_last_game(env):
     riot.entries = {SOLO: gold(48, 12)}
     first, last = check()
     assert (first.lp_delta, last.lp_delta, last.lp_games) == (None, -2, 2)
-    assert db.ranked_totals(1, 0)[0]["lp"] == -2
+    assert db.ranked_totals(1, 0, NOW + 1)[0]["lp"] == -2
 
 
 def test_remake_is_ignored_and_unranked_player_has_unknown_delta(env):
@@ -97,7 +97,7 @@ def test_remake_is_ignored_and_unranked_player_has_unknown_delta(env):
     [result] = check()
     assert (result.game.match_id, result.lp_delta, result.rank) == ("B", None, None)
     announcement(db.players()[0], result)
-    [row] = db.ranked_totals(1, 0)
+    [row] = db.ranked_totals(1, 0, NOW + 1)
     assert (row["wins"], row["losses"]) == (1, 0)
 
 

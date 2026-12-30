@@ -1,3 +1,4 @@
+import datetime
 import logging
 import os
 import time
@@ -12,7 +13,7 @@ from .announce import announcement
 from .db import Database
 from .leaderboard import leaderboard
 from .live import live_announcement, new_live_game
-from .recap import recap
+from .recap import PARIS, post_daily_recaps, recap
 from .remove import remove
 from .riot import RiotAuthError, RiotClient, RiotError
 from .tracker import Tracker
@@ -44,6 +45,7 @@ class Jeff(discord.Client):
         self.tree.add_command(leaderboard)
         await self.tree.sync()
         self.poll.start()
+        self.daily_recap.start()
 
     async def close(self):
         await super().close()
@@ -73,13 +75,18 @@ class Jeff(discord.Client):
         if champion:
             await self.post(player["channel_id"], **live_announcement(player, champion))
 
+    @tasks.loop(time=datetime.time(0, 1, tzinfo=PARIS))
+    async def daily_recap(self):
+        await post_daily_recaps(self, int(time.time()))
+
     @poll.before_loop
-    async def before_poll(self):
+    @daily_recap.before_loop
+    async def before_loops(self):
         await self.wait_until_ready()
 
     async def post(self, channel_id, **message):
         try:
-            await self.get_partial_messageable(channel_id).send(**message)
+            return await self.get_partial_messageable(channel_id).send(**message)
         except (discord.DiscordException, aiohttp.ClientError):
             log.exception("Envoi impossible dans le salon %s", channel_id)
 
