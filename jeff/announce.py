@@ -10,8 +10,8 @@ SPLASH = "https://ddragon.leagueoflegends.com/cdn/img/champion/splash/{}_0.jpg"
 
 QUEUE_NAME = "Classée Solo/Duo"
 
-def has_fed(game):
-    return game.deaths >= 8 and game.kills + game.assists < 2 * game.deaths
+def has_fed(game, max_kda=2):
+    return game.deaths >= 8 and game.kills + game.assists < max_kda * game.deaths
 
 
 def roast(game, mention):
@@ -61,7 +61,7 @@ def announcement(player, result):
     embed.add_field(name="Rang actuel", value=result.rank.badge if result.rank else "Non classé")
     embed.set_image(url=SPLASH.format(game.champion))
     message = {"content": roast(game, f"<@{player['discord_id']}>"), "embed": embed}
-    if has_fed(game) and not game.win:
+    if has_fed(game, max_kda=1) and not game.win:
         message["content"] = f"@here {message['content']}"
         message["allowed_mentions"] = discord.AllowedMentions(users=True, everyone=True, roles=False)
     return message
