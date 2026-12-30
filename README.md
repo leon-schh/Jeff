@@ -20,6 +20,8 @@ Seules les parties classées Solo/Duo sont annoncées.
 - **Partie annulée** : un remake (joueur AFK au début) ou une partie interrompue par Riot est annoncé comme « Partie annulée », sans roast.
 - **Récap quotidien** : chaque jour à 00:01, heure de Paris, le récap de la veille, avec les mêmes roasts que `/recap`. Il est posté dans le salon où le plus de joueurs du serveur ont été ajoutés. Si le bot est éteint à cette heure-là, le récap du jour est sauté. Une partie finie juste avant minuit peut y manquer, le temps que Riot la publie.
 
+Toutes les phrases sont dans `jeff/roasts.py`, une liste par situation : en ajouter une ligne suffit.
+
 ## Configuration
 
 Fichier `.env` à la racine, jamais commité :

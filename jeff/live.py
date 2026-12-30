@@ -5,16 +5,9 @@ from discord.utils import escape_markdown
 
 from .announce import QUEUE_NAME, SPLASH
 from .riot import SOLO
+from .roasts import LIVE
 
 MAX_ELAPSED = 600
-
-PHRASES = [
-    "{m} lance une partie avec **{c}**. Préparez les mouchoirs.",
-    "{m} part au combat avec **{c}**. On prie pour ses coéquipiers.",
-    "{m} a verrouillé **{c}**. Trop tard pour dodge.",
-    "{m} joue **{c}**. Qu'est-ce qui pourrait mal se passer ?",
-    "{m} débarque avec **{c}**. L'équipe adverse sourit déjà.",
-]
 
 
 async def new_live_game(db, riot, player):
@@ -36,7 +29,7 @@ def live_announcement(player, champion):
     )
     embed.set_image(url=SPLASH.format(champion_id))
     return {
-        "content": random.choice(PHRASES).format(m=f"<@{player['discord_id']}>", c=champion_name),
+        "content": random.choice(LIVE).format(m=f"<@{player['discord_id']}>", c=champion_name),
         "embed": embed,
         "allowed_mentions": discord.AllowedMentions.none(),
     }

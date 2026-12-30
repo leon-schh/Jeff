@@ -7,19 +7,12 @@ from zoneinfo import ZoneInfo
 import discord
 from discord import app_commands
 
+from .roasts import RECAP
+
 PARIS = ZoneInfo("Europe/Paris")
 WEEK = 7 * 86400
 ROAST_BELOW = 30
 MAX_ROASTS = 15
-
-ROASTS = [
-    "{m}, {w} V / {l} D. À {p} % de winrate, même le bouton « Jouer » a honte.",
-    "{m}, {p} % de winrate : Riot devrait te facturer les dégâts.",
-    "{m}, {w} V / {l} D… Tes coéquipiers demandent une cellule psychologique.",
-    "{m}, à {p} % de winrate, lancer une pièce serait déjà un énorme progrès.",
-    "{m}, {l} défaites. À ce stade, c'est du bénévolat pour l'équipe d'en face.",
-    "{m}, {p} % de winrate. Le Démineur recrute, si jamais.",
-]
 
 
 def period_start(period, now):
@@ -49,7 +42,7 @@ def recap_text(rows):
 
 def recap_roasts(rows):
     lines = []
-    phrases = random.sample(ROASTS, len(ROASTS))
+    phrases = random.sample(RECAP, len(RECAP))
     for row in rows:
         winrate = 100 * row["wins"] / (row["wins"] + row["losses"])
         if winrate < ROAST_BELOW:
