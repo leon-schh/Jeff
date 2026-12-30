@@ -92,17 +92,19 @@ class LiveGame:
 
 def parse_match(match, puuid):
     info = match["info"]
-    me = next(p for p in info["participants"] if p["puuid"] == puuid)
-    remake = me.get("gameEndedInEarlySurrender", False)
+    # Les parties interrompues par Riot (endOfGameResult "Abort_*") peuvent avoir des données incomplètes
+    me = next((p for p in info["participants"] if p["puuid"] == puuid), {})
+    aborted = (info.get("endOfGameResult") or "").startswith("Abort")
+    cancelled = not me or aborted or me.get("gameEndedInEarlySurrender", False)
     return Game(
         match_id=match["metadata"]["matchId"],
         queue=info["queueId"],
-        ended_at=info["gameEndTimestamp"] // 1000,
-        win=None if remake else me["win"],
-        champion=me["championName"],
-        kills=me["kills"],
-        deaths=me["deaths"],
-        assists=me["assists"],
+        ended_at=(info.get("gameEndTimestamp") or info.get("gameCreation") or 0) // 1000,
+        win=None if cancelled else me["win"],
+        champion=me.get("championName") or "",
+        kills=me.get("kills", 0),
+        deaths=me.get("deaths", 0),
+        assists=me.get("assists", 0),
         game_name=me.get("riotIdGameName") or "",
         tag_line=me.get("riotIdTagline") or "",
     )

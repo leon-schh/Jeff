@@ -17,6 +17,7 @@ Seules les parties classées Solo/Duo sont annoncées.
 
 - **Début de partie** : le champion joué, avec une mention qui ne notifie pas le joueur. Une partie commencée depuis plus de 10 minutes n'est pas annoncée. Un joueur en mode streamer peut être invisible pour l'API : seule la fin de sa partie est alors annoncée.
 - **Fin de partie** : résultat, KDA, LP, rang et roast, en mentionnant le joueur. Si le joueur a feed (défaite avec au moins 8 morts et un ratio KDA sous 2), le message contient aussi un `@here`.
+- **Partie annulée** : un remake (joueur AFK au début) ou une partie interrompue par Riot est annoncé comme « Partie annulée », sans roast.
 - **Récap quotidien** : chaque jour à 00:01, heure de Paris, le récap de la veille, avec les mêmes roasts que `/recap`. Il est posté dans le salon où le plus de joueurs du serveur ont été ajoutés. Si le bot est éteint à cette heure-là, le récap du jour est sauté. Une partie finie juste avant minuit peut y manquer, le temps que Riot la publie.
 
 ## Configuration
@@ -62,4 +63,4 @@ Riot ne fournit pas les LP gagnés par partie : le bot compare le rang avant et 
 - si plusieurs parties se terminent entre deux vérifications, le total est attribué à la dernière ;
 - la perte de LP par inactivité est comptée avec la partie suivante.
 
-Au `/add`, les parties Solo/Duo des 7 derniers jours sont importées sans annonce. Les remakes sont ignorés. Après une coupure, les parties manquées sont enregistrées, mais seules celles de moins de 6 h sont annoncées.
+Au `/add`, les parties Solo/Duo des 7 derniers jours sont importées sans annonce. Les parties annulées ne comptent ni comme victoire ni comme défaite dans `/recap`. Après une coupure, les parties manquées sont enregistrées, mais seules celles de moins de 6 h sont annoncées.

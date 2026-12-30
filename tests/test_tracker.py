@@ -91,14 +91,18 @@ def test_batch_puts_total_delta_on_last_game(env):
     assert db.ranked_totals(1, 0, NOW + 1)[0]["lp"] == -2
 
 
-def test_remake_is_ignored_and_unranked_player_has_unknown_delta(env):
+def test_cancelled_game_is_announced_but_not_counted(env):
     db, riot, check = env
     riot.play(game("A", NOW - 10, win=None), game("B"))
-    [result] = check()
-    assert (result.game.match_id, result.lp_delta, result.rank) == ("B", None, None)
-    announcement(db.players()[0], result)
+    cancelled, played = check()
+    assert (cancelled.game.match_id, played.game.match_id) == ("A", "B")
+    assert (played.lp_delta, played.rank) == (None, None)
+    message = announcement(db.players()[0], cancelled)
+    assert "Partie annulée" in message["embed"].title
+    announcement(db.players()[0], played)
     [row] = db.ranked_totals(1, 0, NOW + 1)
     assert (row["wins"], row["losses"]) == (1, 0)
+    assert check() == []
 
 
 def test_puuid_is_refreshed_after_key_change(env):

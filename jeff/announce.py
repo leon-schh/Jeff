@@ -69,8 +69,22 @@ def lp_text(result):
     return f"{text}\nsur {result.lp_games} parties" if result.lp_games > 1 else text
 
 
+def cancelled_announcement(player, game):
+    embed = discord.Embed(
+        title=f"🚫 Partie annulée · {game.champion}" if game.champion else "🚫 Partie annulée",
+        description=f"**{escape_markdown(game.game_name or player['game_name'])}** · {QUEUE_NAME}",
+        color=discord.Color.light_grey(),
+        timestamp=datetime.fromtimestamp(game.ended_at, UTC),
+    )
+    if game.champion:
+        embed.set_image(url=SPLASH.format(game.champion))
+    return {"content": f"<@{player['discord_id']}>, partie annulée : ni victoire, ni défaite.", "embed": embed}
+
+
 def announcement(player, result):
     game = result.game
+    if game.win is None:
+        return cancelled_announcement(player, game)
     ratio = (game.kills + game.assists) / max(game.deaths, 1)
     embed = discord.Embed(
         title=f"{'🏆 Victoire' if game.win else '💀 Défaite'} · {game.champion}",

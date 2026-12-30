@@ -56,12 +56,12 @@ class Tracker:
             self.db.set_name(player["id"], latest.game_name, latest.tag_line)
 
         played = [game for game in live if game.win is not None]
-        for game in live:
-            if game.win is None:
-                self.db.add_game(player["id"], game)
-        if not played:
-            return []
-        results = await self._resolve_lp(player, played, now)
+        cancelled = [game for game in live if game.win is None]
+        results = await self._resolve_lp(player, played, now) if played else []
+        for game in cancelled:
+            self.db.add_game(player["id"], game)
+            results.append(Result(game))
+        results.sort(key=lambda result: result.game.ended_at)
         return [r for r in results if now - r.game.ended_at < MAX_ANNOUNCE_AGE]
 
     async def _new_match_ids(self, player, now):
